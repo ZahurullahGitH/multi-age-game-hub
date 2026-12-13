@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Age Game Hub</title>
+  <style>
+    :root { --bg: #f0f4f8; --card: #ffffff; --primary: #4f46e5; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 20px; }
+    header { text-align: center; margin-bottom: 20px; }
+    h1 { margin: 0 0 8px; color: var(--primary); }
+    .score-bar { background: var(--card); padding: 10px 24px; border-radius: 99px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: inline-block; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; justify-content: center; }
+    .tab { padding: 12px 20px; border: none; border-radius: 12px; background: var(--card); font-weight: 600; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .tab.active { background: var(--primary); color: white; }
+    .container { width: 100%; max-width: 600px; background: var(--card); padding: 24px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .game-section { display: none; }
+    .game-section.active { display: block; }
+    .game-box { border: 2px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 20px; }
+    .game-box h3 { margin-top: 0; color: var(--primary); }
+    button.action { background: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    input { padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 16px; width: 160px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    .tile { height: 65px; background: #e0e7ff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; user-select: none; }
+    .tile.flipped, .tile.matched { background: #c7d2fe; }
+    .seq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+    .seq-btn { height: 70px; border-radius: 12px; border: none; cursor: pointer; opacity: 0.85; transition: 0.15s; }
+    .seq-btn.lit { opacity: 1; transform: scale(1.04); box-shadow: 0 0 15px rgba(0,0,0,0.25); }
+    #reflex-pad { height: 140px; border-radius: 14px; background: #ef4444; color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; cursor: pointer; margin-top: 10px; user-select: none; }
+    #reflex-pad.ready { background: #10b981; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🎮 Multi-Age Game Hub</h1>
+    <div class="score-bar">Total Stars: ⭐ <span id="score">0</span></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('kids', this)">Ages 5–10 (Kids)</button>
+    <button class="tab" onclick="switchTab('teens', this)">Ages 11–15 (Teens)</button>
+    <button class="tab" onclick="switchTab('young', this)">Ages 16–20 (Pro)</button>
+  </div>
+
+  <div class="container">
+    <div id="kids" class="game-section active">
+      <div class="game-box">
+        <h3>🐾 Animal Memory Match</h3>
+        <p>Tap two cards to find matching animal pairs!</p>
+        <div class="grid" id="memory-grid"></div>
+        <button class="action" onclick="initMemory()">Restart Cards</button>
+      </div>
+      <div class="game-box">
+        <h3>➕ Quick Math Fun</h3>
+        <p id="math-q" style="font-size: 22px; font-weight: bold;"></p>
+        <input type="number" id="math-ans" placeholder="Answer" />
+        <button class="action" onclick="checkMath()">Check</button>
+        <p id="math-msg"></p>
+      </div>
+    </div>
+
+    <div id="teens" class="game-section">
+      <div class="game-box">
+        <h3>🔤 Tech Word Scramble</h3>
+        <p>Unscramble this word: <strong id="scrambled-word" style="font-size: 20px; letter-spacing: 2px;"></strong></p>
+        <input type="text" id="scramble-ans" placeholder="Your guess" />
+        <button class="action" onclick="checkScramble()">Submit</button>
+        <p id="scramble-msg"></p>
+      </div>
+      <div class="game-box">
+        <h3>🎨 Color Pattern Memory</h3>
+        <p id="seq-status">Press Start and repeat the color sequence!</p>
+        <div class="seq-grid">
+          <button class="seq-btn" style="background:#ef4444" onclick="handleSeqInput(0)"></button>
+          <button class="seq-btn" style="background:#3b82f6" onclick="handleSeqInput(1)"></button>
+          <button class="seq-btn" style="background:#10b981" onclick="handleSeqInput(2)"></button>
+          <button class="seq-btn" style="background:#f59e0b" onclick="handleSeqInput(3)"></button>
+        </div>
+        <button class="action" onclick="startSequence()">Start Sequence</button>
+      </div>
+    </div>
+
+    <div id="young" class="game-section">
+      <div class="game-box">
+        <h3>🧠 General Knowledge Trivia</h3>
+        <p id="trivia-q" style="font-weight: 600;"></p>
+        <div id="trivia-options" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <p id="trivia-msg"></p>
+      </div>
+      <div class="game-box">
+        <h3>⚡ Reflex Reaction Timer</h3>
+        <p>Wait for green, then tap as fast as you can!</p>
+        <div id="reflex-pad" onclick="handleReflexClick()">Tap to Start</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let score = 0;
+    function addScore(pts) {
+      score += pts;
+      document.getElementById('score').innerText = score;
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    const emojis = ['🐶','🐱','🦁','🐸','🐶','🐱','🦁','🐸'];
+    let flipped = [];
+    function initMemory() {
+      const grid = document.getElementById('memory-grid');
+      grid.innerHTML = '';
+      flipped = [];
+      [...emojis].sort(() => Math.random() - 0.5).forEach(emoji => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.dataset.val = emoji;
+        tile.innerText = '❓';
+        tile.onclick = () => {
+          if (tile.classList.contains('flipped') || tile.classList.contains('matched') || flipped.length === 2) return;
+          tile.classList.add('flipped');
+          tile.innerText = emoji;
+          flipped.push(tile);
+          if (flipped.length === 2) {
+            if (flipped[0].dataset.val === flipped[1].dataset.val) {
+              flipped.forEach(t => t.classList.add('matched'));
+              flipped = [];
+              addScore(10);
+            } else {
+              setTimeout(() => {
+                flipped.forEach(t => { t.classList.remove('flipped'); t.innerText = '❓'; });
+                flipped = [];
+              }, 700);
+            }
+          }
+        };
+        grid.appendChild(tile);
+      });
+    }
+
+    let mathA, mathB;
+    function newMath() {
+      mathA = Math.floor(Math.random() * 10) + 1;
+      mathB = Math.floor(Math.random() * 10) + 1;
+      document.getElementById('math-q').innerText = mathA + ' + ' + mathB + ' = ?';
+      document.getElementById('math-ans').value = '';
+    }
+    function checkMath() {
+      const val = parseInt(document.getElementById('math-ans').value, 10);
+      const msg = document.getElementById('math-msg');
+      if (val === mathA + mathB) {
+        msg.innerText = '🎉 Awesome! +5 Stars';
+        addScore(5);
+        newMath();
+      } else {
+        msg.innerText = '❌ Try again!';
+      }
+    }
+
+    const words = ['PLANET', 'GALAXY', 'PYTHON', 'ROCKET', 'CODING', 'PUZZLE'];
+    let currentWord = '';
+    function newScramble() {
+      currentWord = words[Math.floor(Math.random() * words.length)];
+      document.getElementById('scrambled-word').innerText = currentWord.split('').sort(() => Math.random() - 0.5).join('');
+      document.getElementById('scramble-ans').value = '';
+    }
+    function checkScramble() {
+      const guess = document.getElementById('scramble-ans').value.trim().toUpperCase();
+      const msg = document.getElementById('scramble-msg');
+      if (guess === currentWord) {
+        msg.innerText = '🔥 Nailed it! +10 Stars';
+        addScore(10);
+        newScramble();
+      } else {
+        msg.innerText = '❌ Not quite, keep trying!';
+      }
+    }
+
+    let seq = [], userSeq = [], canClickSeq = false;
+    function startSequence() {
+      seq = [];
+      nextSeqRound();
+    }
+    function nextSeqRound() {
+      userSeq = [];
+      canClickSeq = false;
+      seq.push(Math.floor(Math.random() * 4));
+      document.getElementById('seq-status').innerText = 'Watch round ' + seq.length + '...';
+      const btns = document.querySelectorAll('.seq-btn');
+      seq.forEach((idx, i) => {
+        setTimeout(() => {
+          btns[idx].classList.add('lit');
+          setTimeout(() => btns[idx].classList.remove('lit'), 350);
+          if (i === seq.length - 1) {
+            setTimeout(() => {
+              canClickSeq = true;
+              document.getElementById('seq-status').innerText = 'Your turn!';
+            }, 400);
+          }
+        }, (i + 1) * 650);
+      });
+    }
+    function handleSeqInput(idx) {
+      if (!canClickSeq) return;
+      userSeq.push(idx);
+      const step = userSeq.length - 1;
+      if (userSeq[step] !== seq[step]) {
+        document.getElementById('seq-status').innerText = '💥 Wrong color! Press Start to retry.';
+        canClickSeq = false;
+        return;
+      }
+      if (userSeq.length === seq.length) {
+        addScore(15);
+        document.getElementById('seq-status').innerText = '✅ Great memory! +15 Stars';
+        setTimeout(nextSeqRound, 800);
+      }
+    }
+
+    const triviaList = [
+      { q: 'Which planet has the most moons in our solar system?', opts: ['Jupiter', 'Saturn', 'Uranus'], a: 1 },
+      { q: 'What does HTTP stand for?', opts: ['HyperText Transfer Protocol', 'High Tech Text Process', 'Hyperlink Transfer Program'], a: 0 },
+      { q: 'What is the chemical symbol for Gold?', opts: ['Gd', 'Go', 'Au'], a: 2 }
+    ];
+    let tIdx = 0;
+    function loadTrivia() {
+      const item = triviaList[tIdx % triviaList.length];
+      document.getElementById('trivia-q').innerText = item.q;
+      const box = document.getElementById('trivia-options');
+      box.innerHTML = '';
+      item.opts.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'action';
+        b.style.background = '#e2e8f0';
+        b.style.color = '#1e293b';
+        b.innerText = opt;
+        b.onclick = () => {
+          if (i === item.a) {
+            document.getElementById('trivia-msg').innerText = '🎯 Correct! +15 Stars';
+            addScore(15);
+            tIdx++;
+            setTimeout(() => { document.getElementById('trivia-msg').innerText = ''; loadTrivia(); }, 800);
+          } else {
+            document.getElementById('trivia-msg').innerText = '❌ Incorrect, try another option.';
+          }
+        };
+        box.appendChild(b);
+      });
+    }
+
+    let reflexState = 'idle', reflexStart = 0, reflexTimer = null;
+    function handleReflexClick() {
+      const pad = document.getElementById('reflex-pad');
+      if (reflexState === 'idle') {
+        reflexState = 'waiting';
+        pad.classList.remove('ready');
+        pad.innerText = 'Wait for green...';
+        reflexTimer = setTimeout(() => {
+          reflexState = 'ready';
+          pad.classList.add('ready');
+          pad.innerText = 'TAP NOW!';
+          reflexStart = performance.now();
+        }, Math.random() * 2500 + 1500);
+      } else if (reflexState === 'waiting') {
+        clearTimeout(reflexTimer);
+        reflexState = 'idle';
+        pad.innerText = 'Too early! Tap to try again.';
+      } else if (reflexState === 'ready') {
+        const ms = Math.round(performance.now() - reflexStart);
+        reflexState = 'idle';
+        pad.classList.remove('ready');
+        pad.innerText = '⚡ ' + ms + ' ms! Tap to play again.';
+        if (ms < 350) addScore(20);
+      }
+    }
+
+    initMemory();
+    newMath();
+    newScramble();
+    loadTrivia();
+  </script>
+</body>
+</html>
